@@ -87,3 +87,57 @@ test("standard pad deadzone, edge, switch and disconnect", () => {
   input.press("KeyJ");
   assert.ok(input.read(0.01).light && !input.pad);
 });
+test("training counts effective damage, pauses intermission and spawns boss", () => {
+  const g = new Game(true);
+  for (let j = 1; j < 3; j++) {
+    const e = g.alive[0];
+    g.damage(e, 1000, "heavy");
+    assert.equal(g.kills, j);
+    assert.equal(g.total, 140 * j);
+    assert.equal(g.over, false);
+    tick(g, { pause: true });
+    tick(g, {}, 240);
+    assert.equal(g.wait, 3);
+    tick(g, { pause: true });
+    tick(g, {}, 181);
+    assert.equal(g.wave, j + 1);
+    assert.equal(g.alive.length, 1);
+  }
+  assert.equal(g.alive[0].boss, true);
+  tick(g, {}, 310);
+  assert.equal(g.dps, 0);
+  tick(g, { reset: true });
+  assert.equal(g.wave, 1);
+  assert.equal(g.total, 0);
+  tick(g, { mode: true });
+  assert.equal(g.training, false);
+  assert.equal(g.alive.length, 3);
+});
+test("buffer accepts late followup and dodge cancels recovery", () => {
+  const g = new Game(true);
+  tick(g, { light: true });
+  tick(g, {}, 17);
+  tick(g, { heavy: true });
+  tick(g, {}, 10);
+  assert.equal(g.kind, "heavy");
+  assert.equal(g.combo, 2);
+  tick(g, {}, 17);
+  tick(g, { roll: true });
+  assert.ok(g.roll > 0);
+  assert.equal(g.attack, 0);
+});
+test("element presets change burn damage and freeze duration", () => {
+  for (let focus = 0; focus <= 2; focus++) {
+    const g = new Game(true);
+    g.focus = focus;
+    const e = g.alive[0];
+    e.z = g.z + 3;
+    tick(g, { fire: true });
+    tick(g, {}, 200);
+    assert.equal(g.total, 48 + (2 + focus * 2) * 4);
+    tick(g, { ice: true });
+    tick(g, {}, 10);
+    assert.ok(Math.abs(e.freeze - (1.5 + 0.5 * (2 - focus))) < 0.05);
+    assert.equal(e.slow, 2 - focus);
+  }
+});

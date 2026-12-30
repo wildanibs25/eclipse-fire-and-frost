@@ -1,3 +1,4 @@
+import { pose } from "./pose";
 import * as B from "babylonjs";
 import { Game, angle } from "./game";
 import { art } from "./art";
@@ -19,8 +20,9 @@ async function start() {
     cam = new B.FreeCamera("view", V.Zero(), s);
   cam.minZ = 0.08;
   cam.fov = 0.91;
-  const { hero, foes, blades, motes, pulse } = art(s),
-    g = new Game(),
+  const sceneArt = art(s),
+    { foes, motes, pulse, sparks } = sceneArt,
+    g = new Game(true),
     input = new Input(canvas);
   const labels = foes.map(() => {
     const el = document.createElement("div");
@@ -28,6 +30,19 @@ async function start() {
     document.body.append(el);
     return el;
   });
+  const hits = Array.from({ length: 16 }, () => {
+    const el = document.createElement("div");
+    el.className = "hit";
+    document.body.append(el);
+    return el;
+  });
+  const cache = new Map<HTMLElement, string>();
+  function update(el: HTMLElement, value: string) {
+    if (cache.get(el) !== value) {
+      el.innerHTML = value;
+      cache.set(el, value);
+    }
+  }
   const bars = document.querySelectorAll<HTMLElement>("header u");
   window.onresize = () => engine.resize();
   let time = 0,
@@ -39,55 +54,30 @@ async function start() {
     const a = g.yaw,
       r = 4.25 * Math.cos(g.pitch);
     cam.position.set(
-      g.x - Math.sin(a) * r + 0.78 * Math.cos(a),
+      g.x - Math.sin(a) * r + 1.19 * Math.cos(a),
       1.58 + 4.25 * Math.sin(g.pitch),
-      g.z - Math.cos(a) * r - 0.78 * Math.sin(a),
+      g.z - Math.cos(a) * r - 1.19 * Math.sin(a),
     );
     cam.rotation.set(g.pitch, a, 0);
-    const swing = g.attack ? Math.sin((Math.PI * g.attack) / g.duration) : 0;
-    hero.root.position.set(g.x, 0, g.z);
-    hero.root.rotation.y = g.face;
-    hero.body.rotation.set(
-      g.roll > 0 ? (g.roll / 0.34) * Math.PI * 2 : 0,
-      swing * (g.combo % 2 ? 1 : -1) * 1.24,
-      0,
-    );
-    hero.body.position.y =
-      g.roll > 0 ? 0.9 * (1 - Math.cos(hero.body.rotation.x)) : 0;
-    hero.limbs.forEach(
-      (l, j) =>
-        (l.rotation.x =
-          j % 2
-            ? -0.23 - swing * 1.36 - (g.guard ? 1 : 0)
-            : Math.sin(g.walk) * (j ? -0.54 : 0.54)),
-    );
-    blades.forEach((m, j) => {
-      const k = j ? -1 : 1;
+    pose(sceneArt, g, time);
+    sparks.forEach((m, j) => {
+      const e = g.enemies[Math.floor(j / 8)];
+      const ice = j % 2;
+      m.setEnabled(e.hp > 0 && (ice ? e.freeze > 0 : e.burn > 0));
+      if (!m.isEnabled()) return;
+      const a = j * 1.57 + time * (ice ? 0.4 : 2),
+        t = (time * 1.7 + j * 0.23) % 1;
       m.position.set(
-        j ? 0.48 - g.split * 0.96 : 0.48,
-        0.92 + 0.44 * swing + 0.34 * +!!g.guard,
-        0.19 + 0.48 * swing,
+        e.x + 0.55 * Math.cos(a),
+        ice ? 0.48 : t * 1.85,
+        e.z + 0.55 * Math.sin(a),
       );
-      m.rotation.set(
-        0.38 + swing * 1.08 + g.split * 0.36,
-        0,
-        -0.69 * (j ? 1 - 2 * g.split : 1) - swing * k * 0.85,
+      m.scaling.set(
+        ice ? 0.26 : 0.13,
+        ice ? 1.4 : 0.57 * (1 - t),
+        ice ? 0.26 : 0.13,
       );
-      if (j) {
-        m.position.y +=
-          1.97 *
-          (1 - g.split) *
-          Math.cos(m.rotation.z) *
-          Math.cos(m.rotation.x);
-        m.position.x -= 1.97 * (1 - g.split) * Math.sin(m.rotation.z);
-        m.position.z +=
-          1.97 *
-          (1 - g.split) *
-          Math.cos(m.rotation.z) *
-          Math.sin(m.rotation.x);
-        m.scaling.x = -1 + 2 * g.split || 0.001;
-        m.rotation.z += Math.PI * (1 - g.split);
-      }
+      m.rotation.z = ice ? 0.4 * Math.cos(a) : 0.16;
     });
     pulse.forEach((m, j) => {
       m.setEnabled(g.attack > 0 && g.kind === (j ? "ice" : "fire"));
@@ -95,8 +85,32 @@ async function start() {
       m.scaling.setAll(0.2 + 9.8 * (1 - g.attack / g.duration));
     });
     motes.forEach((m, j) => {
-      m.position.y = (m.position.y + dt * 0.48) % 6;
+      m.position.y = (time * 0.48 + j * 1.37) % 6;
       m.rotation.z = time + j;
+    });
+    hits.forEach((el, j) => {
+      const h = g.recent[g.recent.length - 1 - j];
+      el.hidden = !h || g.clock - h.at > 0.84 || g.paused || g.over;
+      if (el.hidden) return;
+      const e = g.enemies[h.index],
+        age = g.clock - h.at;
+      const v = V.Project(
+        new V(e.x, (e.boss ? 3.3 : 2.1) + age * 1.5, e.z),
+        B.Matrix.Identity(),
+        s.getTransformMatrix(),
+        new B.Viewport(0, 0, innerWidth, innerHeight),
+      );
+      el.hidden = v.z < 0 || v.z > 1;
+      el.style.left = v.x + 38 * ((j % 3) - 1) + "px";
+      el.style.top = v.y + "px";
+      el.style.color =
+        h.element === "ice"
+          ? "#85eaff"
+          : ["fire", "burn"].includes(h.element)
+            ? "#ff914e"
+            : "#fff4cf";
+      el.style.opacity = String(Math.min(1, (0.84 - age) * 4));
+      update(el, String(h.value));
     });
     foes.forEach(({ root, limbs, body }, j) => {
       const e = g.enemies[j],
@@ -116,29 +130,66 @@ async function start() {
       el.hidden = e.hp <= 0 || v.z < 0 || v.z > 1 || g.over || g.paused;
       el.style.left = v.x + "px";
       el.style.top = v.y + "px";
-      el.innerHTML =
+      update(
+        el,
         (g.locked && g.target === j ? "◇ " : "") +
-        (e.freeze > 0
-          ? "❄"
-          : e.wind > 0
-            ? "⚠ SERANGAN"
-            : e.boss
-              ? "RAJA ABU"
-              : "") +
-        '<i><u style="width:' +
-        (100 * e.hp) / e.max +
-        '%"></u></i>';
+          (e.freeze > 0
+            ? "❄ BEKU"
+            : e.burn > 0
+              ? "🔥 BAKAR"
+              : e.slow > 0
+                ? "LAMBAT"
+                : e.wind > 0
+                  ? "⚠ SERANGAN"
+                  : e.boss
+                    ? "RAJA ABU"
+                    : "") +
+          " " +
+          e.hp +
+          '<i><u style="width:' +
+          (100 * e.hp) / e.max +
+          '%"></u></i>',
+      );
     });
     [g.hp, g.mana, g.energy].forEach((v, j) => (bars[j].style.width = v + "%"));
-    $("hp").textContent = g.hp + " / 100";
-    $("score").textContent = String(3 - g.alive.length);
-    $("mode").textContent =
+    update($("hp"), g.hp + " / 100");
+    update($("area"), g.training ? "Arena Latihan" : "Reruntuhan Aruna");
+    update($("title"), g.training ? "RONDE " + g.wave : "JEJAK GERHANA");
+    update(
+      $("score"),
+      g.training
+        ? g.kills + " monster tumbang"
+        : "Kalahkan penjaga " + g.kills + " / 3",
+    );
+    update(
+      $("next"),
+      g.wait > 0 ? "Lawan berikutnya dalam " + Math.ceil(g.wait) + "…" : "",
+    );
+    update(
+      $("build"),
+      g.training ? "API " + g.focus + "　❄ ES " + g.frost : "PERTEMPURAN",
+    );
+    update($("dps"), g.dps.toFixed(1));
+    update($("total"), String(g.total));
+    const buttons = input.pad ? ["↑", "↓", "←"] : ["B", "N", "T"];
+    update(
+      $("options"),
+      (g.training ? buttons[0] + " Fokus · " : "") +
+        buttons[1] +
+        " Ulang<br>" +
+        buttons[2] +
+        (g.training ? " Ke Aruna" : " Latihan"),
+    );
+
+    update(
+      $("mode"),
       (g.dual ? "BILAH KEMBAR" : "SABIT GANDA") +
-      (g.chain > 0 ? "  × " + g.combo : "");
+        (g.chain > 0 ? "  × " + g.combo : ""),
+    );
     $("skills")
       .querySelectorAll("kbd")
       .forEach((k, j) => {
-        k.textContent = (input.pad ? ["LT", "RT", "RB"] : ["Q", "E", "R"])[j];
+        update(k, (input.pad ? ["LT", "RT", "RB"] : ["Q", "E", "R"])[j]);
         k.parentElement!.style.opacity = j < 2 && g.mana < 35 ? ".4" : "1";
       });
     const keys = input.pad
@@ -151,12 +202,15 @@ async function start() {
         .map((row) => row.replace(/(\S+) (\S+)/g, "<kbd>$1</kbd>$2　"))
         .join("<br>");
     }
-    $("msg").innerHTML = g.over
-      ? (g.hp ? "Aruna dibebaskan" : "Kau gugur") +
-        "<b>ENTER / A · MAIN LAGI</b>"
-      : g.paused
-        ? "Jeda<b>ESC / START · LANJUTKAN</b>"
-        : "";
+    update(
+      $("msg"),
+      g.over
+        ? (g.hp ? "Aruna dibebaskan" : "Kau gugur") +
+            "<b>ENTER / A · MAIN LAGI</b>"
+        : g.paused
+          ? "Jeda<b>ESC / START · LANJUTKAN</b>"
+          : "",
+    );
     canvas.style.filter = g.hurt > 0 ? "sepia(1) saturate(3)" : "";
     s.render();
   });

@@ -216,6 +216,15 @@ export function art(s: B.Scene) {
     const parts = s.meshes.filter((o) => o.material === m) as B.Mesh[];
     if (parts.length > 1) B.Mesh.MergeMeshes(parts, true, true);
   }
+  // Batch only rigid children while their parent is still at the origin.
+  function batch(parent: B.TransformNode) {
+    const parts = parent.getChildMeshes(true) as B.Mesh[];
+    for (const mat of new Set(parts.map((m) => m.material))) {
+      const group = parts.filter((m) => m.material === mat);
+      if (group.length > 1)
+        B.Mesh.MergeMeshes(group, true, true)!.parent = parent;
+    }
+  }
   function actor(enemy = false) {
     const root = node(),
       body = node(root);
@@ -223,6 +232,7 @@ export function art(s: B.Scene) {
     shadow.material = shadow.material!.clone("shadow");
     shadow.material!.alpha = 0.63;
     const limbs = [];
+    const arms: B.Mesh[][] = [];
     for (const k of [-1, 1]) {
       const leg = node(body);
       leg.position.set(0.155 * k, 0.88, 0);
@@ -234,11 +244,13 @@ export function art(s: B.Scene) {
       const arm = node(body);
       arm.position.set(k * 0.37, 1.48, 0);
       limbs.push(arm);
-      shape(arm, dark, 0, -0.28, 0, 0.217, 0.68, 0.24, "cyl");
+      if (enemy) shape(arm, dark, 0, -0.28, 0, 0.217, 0.68, 0.24, "cyl");
       shape(arm, steel, 0, -0.01, 0, 0.4, 0.35, 0.5, "ball");
       shape(arm, gold, 0, -0.09, 0, 0.4, 0.042, 0.46, "cyl");
-      shape(arm, steel, 0, -0.46, 0, 0.25, 0.27, 0.26, "cyl");
-      shape(arm, gold, 0, -0.58, 0, 0.26, 0.06, 0.27, "cyl");
+      if (enemy) {
+        shape(arm, steel, 0, -0.46, 0, 0.25, 0.27, 0.26, "cyl");
+        shape(arm, gold, 0, -0.58, 0, 0.26, 0.06, 0.27, "cyl");
+      }
       shape(
         body,
         enemy ? fire : k < 0 ? ice : fire,
@@ -297,7 +309,16 @@ export function art(s: B.Scene) {
           "cone",
         ).rotation.set(-1.9 + rand() * 1.6, 0, 0.54);
     }
-    return { root, body, limbs };
+    batch(body);
+    if (!enemy)
+      for (let j = 0; j < 2; j++) {
+        arms.push([
+          shape(body, dark, 0, 0, 0, 0.21, 1, 0.21, "cyl"),
+          shape(body, steel, 0, 0, 0, 0.23, 1, 0.23, "cyl"),
+          shape(body, gold, 0, 0, 0, 0.24, 0.24, 0.24, "ball"),
+        ]);
+      }
+    return { root, body, limbs, arms };
   }
   const hero = actor(),
     foes = [actor(true), actor(true), actor(true)];
@@ -330,6 +351,9 @@ export function art(s: B.Scene) {
         m.rotation.z = -k * Math.atan(0.75 * Math.cos(a));
       }
     }
+    shape(n, dark, 0, 0, 0, 0.255, 0.245, 0.28, "ball");
+    shape(n, gold, 0, -0.115, 0, 0.22, 0.04, 0.22, "cyl");
+    batch(n);
     const torch = new B.PointLight("", new V(0, 1, 0), s);
     torch.parent = n;
     torch.diffuse = C(c.slice(1));
@@ -338,7 +362,7 @@ export function art(s: B.Scene) {
     return n;
   }
   const blades = [blade(1), blade(-1)];
-  const motes = Array.from({ length: 65 }, (_, i) =>
+  const motes = Array.from({ length: 28 }, (_, i) =>
     shape(
       null,
       i % 3 ? fire : ice,
@@ -353,5 +377,18 @@ export function art(s: B.Scene) {
   const pulse = [fire, ice].map((c) =>
     shape(null, c, 0, 0.1, 0, 1, 0.012, 1, "ring"),
   );
-  return { hero, foes, blades, motes, pulse };
+  const sparks = Array.from({ length: 24 }, (_, i) =>
+    shape(null, i % 2 ? ice : fire, 0, 0, 0, 0.06, 0.25, 0.06, "cone"),
+  );
+  s.skipPointerMovePicking = true;
+  for (const mesh of s.meshes)
+    if (
+      !mesh.parent &&
+      !motes.includes(mesh as B.Mesh) &&
+      !pulse.includes(mesh as B.Mesh) &&
+      !sparks.includes(mesh as B.Mesh) &&
+      mesh !== sky
+    )
+      mesh.freezeWorldMatrix();
+  return { hero, foes, blades, motes, pulse, sparks };
 }

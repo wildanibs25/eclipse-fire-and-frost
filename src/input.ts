@@ -54,6 +54,9 @@ export class Input {
       "Escape",
       "",
       "KeyL",
+      "KeyB",
+      "KeyN",
+      "KeyT",
     ].forEach((k, i) => {
       if (p?.buttons[i]?.pressed) {
         held.add(k);
@@ -73,6 +76,9 @@ export class Input {
       z: +down("KeyW") - +down("KeyS") - axis(1),
       yaw: this.dx * 0.003 + axis(2) * dt * 3,
       pitch: this.dy * 0.003 + axis(3) * dt * 2,
+      focus: tap("KeyB"),
+      mode: tap("KeyT"),
+      reset: tap("KeyN"),
       pause: tap("Escape"),
       blur: tap("Blur"),
       restart: tap("Enter") || tap("Space"),

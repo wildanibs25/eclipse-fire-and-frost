@@ -188,6 +188,44 @@
         bottom: 1%;
       }
     }
+    #readout {
+      position: absolute;
+      right: 4%;
+      top: 20%;
+      background: linear-gradient(100deg, #14121b66, #14121bd9);
+      padding: 12px 16px;
+      border-right: 2px solid #e9bb79;
+      text-align: right;
+      font: 13px/1.8 Arial;
+      color: #efe4cf;
+    }
+    #readout strong {
+      font: 24px Georgia;
+      color: #ffcf89;
+    }
+    #readout span {
+      font-variant-numeric: tabular-nums;
+    }
+    #readout b {
+      letter-spacing: 1px;
+    }
+    .hit {
+      position: absolute;
+      pointer-events: none;
+      font: bold 24px Georgia;
+      transform: translateX(-50%);
+    }
+    #next {
+      position: absolute;
+      top: 28%;
+      width: 100%;
+      text-align: center;
+      font-size: 22px;
+    }
+    .enemy {
+      pointer-events: none;
+      white-space: nowrap;
+    }
   </style>
   <canvas></canvas>
   <main>
@@ -204,15 +242,20 @@
           ><i><u></u></i><i><u></u></i>
         </div>
       </section>
-      <aside>
-        <b>JEJAK GERHANA</b><br />Kalahkan penjaga　<span id="score"></span> / 3
-      </aside>
+      <aside><b id="title"></b><br /><span id="score"></span></aside>
     </header>
     <article>
-      Reruntuhan Aruna
+      <span id="area"></span>
       <hr />
       ◇
     </article>
+    <div id="readout">
+      <b id="build"></b><br /><strong id="dps">0</strong> DPS · 5 dtk<br />Total　<span
+        id="total"
+        >0</span
+      ><br /><small id="options"></small>
+    </div>
+    <div id="next"></div>
     <footer>
       <small id="keys"></small>
       <section id="skills">
