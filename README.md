@@ -1,42 +1,18 @@
-# Eclipse — Fire & Frost
- 
-Versi 2.1 memakai tangan kanan untuk sabit gabungan. Tekan R untuk memisahkan pedang api di kanan dan es di kiri.
+# Eclipse — Fire & Frost · Combat Feel
 
-Prototipe aksi pemain tunggal untuk browser desktop. Permainan dimulai di Arena Latihan. Tekan T untuk masuk ke Reruntuhan Aruna dan menghadapi dua penjaga serta Raja Abu.
+Gunakan Node.js 24 dan browser desktop. Jalankan `npm install` lalu `npm run dev`, buka alamat localhost dari Vite. Untuk verifikasi jalankan `npm test` dan `npm run build`. Semua aset arena dibuat saat berjalan. WebGPU dipilih bila tersedia, dengan fallback WebGL.
 
-## Membandingkan build
-
-1. Tekan B untuk memilih Api 2 / Es 0, Api 0 / Es 2, atau Api 1 / Es 1. N mengulang sesi dengan fokus terakhir.
-2. Dekati lawan, tekan L untuk mengunci kamera, lalu gunakan Q dan perhatikan angka oranye. Bandingkan total setelah tiga detik dengan fokus berbeda. E membekukan lalu memperlambat pergerakan sesuai alokasi es.
-3. Uji rangkaian J, J, K dalam mode gabungan dan terpisah. Tekan serangan berikutnya menjelang akhir ayunan. Hindar setelah dampak untuk membatalkan pemulihan.
-4. Total menghitung HP lawan yang benar-benar hilang. DPS menjumlahkan kerusakan dalam lima detik simulasi terakhir lalu membaginya dengan lima, termasuk waktu tanpa serangan. N mereset total dan DPS.
-
-Setiap lawan yang tumbang diganti setelah tiga detik. HP, stamina, dan mana pulih saat ronde baru. Raja Abu hadir setiap ronde ketiga. Jika gugur, tekan Enter untuk mulai lagi. Sesi tidak tersimpan setelah halaman dimuat ulang.
-
-## Menjalankan
-
-Gunakan Node.js 24 dan npm. Dari direktori proyek jalankan `npm ci` lalu `npm run dev`. Buka URL localhost yang dicetak Vite. Untuk memeriksa rilis jalankan `npm test`, `npm run build`, kemudian `npm run preview`. Sajikan dist melalui HTTP di root situs. Gunakan HTTPS atau localhost untuk WebGPU dan Gamepad API.
-
-## Kontrol
-
-| Aksi | Desktop | Gamepad standar Xbox / PS |
+| Aksi | Keyboard / mouse | Gamepad standar |
 |---|---|---|
-| Fokus latihan | B | D-pad atas |
-| Ulang sesi | N | D-pad bawah |
-| Latihan / Aruna | T | D-pad kiri |
-| Bergerak | WASD | stik kiri |
-| Kamera | klik arena lalu gerakkan mouse | stik kanan |
-| Ringan / berat | J / K atau klik kiri / kanan | X / Y atau □ / △ |
-| Hindar | Spasi atau Shift kiri | A / B atau × / ○ |
-| Tahan blok, tekan sesaat sebelum kena untuk parry | F | LB / L1 |
-| Kunci target | L atau klik tengah | R3 |
-| Api / es | Q / E | LT / RT atau L2 / R2 |
-| Ubah bentuk | R | RB / R1 |
-| Jeda dan lanjut | Esc | Start / Options |
-| Ulang setelah hasil | Enter atau Spasi | A atau B |
+| Gerak, kamera | WASD, mouse setelah klik | stik kiri, kanan |
+| Jalan, sprint | tahan C, X | dorong sedikit, L3 |
+| Ringan L, berat H | klik kiri, kanan atau J, K | X / □, Y / △ |
+| Hindar | Shift | A / × atau B / ○ |
+| Blok, parry menjelang benturan | Spasi atau E | LB / L1 |
+| Ubah senjata, kunci sasaran | Q, F | RB / R1, R3 |
+| Api, es | 1, 2 | LT / L2, RT / R2 |
+| Dummy, statistik | G, H | D-pad kanan, tombol tengah (indeks 16 bila tersedia) |
+| Fokus, ulang, ganti arena | B, N, T | D-pad atas, bawah, kiri |
+| Detail karakter, jeda | V, Esc | Back / Share, Start |
 
-Klik pertama juga menyerang. Esc dapat melepas kursor lebih dahulu. Tekan tombol gamepad agar browser mengenalinya. HUD memakai singkatan Xbox. Merah menunjukkan HP, biru mana, hijau stamina. Dekati musuh sebelum memakai es lalu serang beruntun. Satu serangan bisa diantrekan hingga 220 ms sebelum karakter siap.
-
-## Status
-
-Lihat [progres dan batas pengujian](docs/PROGRESS.md), [desain](docs/GAME_DESIGN.md), [arsitektur](docs/ARCHITECTURE.md), [rencana](docs/ROADMAP.md), [riwayat](docs/CHANGELOG.md) dan [lisensi](docs/ASSET_LICENSES.md).
+Dekati target. Coba L–L–L–H untuk pusaran Twin-Blade. Tekan Q sesudah pukulan untuk menyerang saat berubah. Dalam Dual Swords, L–L–H menghasilkan tebasan silang dan H–H menghasilkan serangan lompat. Serangan berat atau transisi memecah perisai lawan ronde kedua. Tekan V lalu A/D untuk memutar kamera, V untuk kembali. Statistik latihan tidak disimpan.

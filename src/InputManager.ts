@@ -1,4 +1,4 @@
-export class Input {
+export class InputManager {
   keys = new Set<string>();
   edges = new Set<string>();
   pad = false;
@@ -16,12 +16,16 @@ export class Input {
       this.edges.add("Blur");
     };
     c.oncontextmenu = (e) => e.preventDefault();
-    c.onmousedown = (e) => {
-      this.press("M" + e.button);
-      c.requestPointerLock()?.catch(() => {});
-    };
-    window.onmouseup = (e) => this.keys.delete("M" + e.button);
-    c.onmousemove = (e) => {
+    c.addEventListener(
+      "pointerdown",
+      (e) => {
+        this.press("M" + e.button);
+        c.requestPointerLock()?.catch(() => {});
+      },
+      { capture: true },
+    );
+    window.onpointerup = (e) => this.keys.delete("M" + e.button);
+    c.onpointermove = (e) => {
       if (document.pointerLockElement || e.buttons) {
         this.dx += e.movementX;
         this.dy += e.movementY;
@@ -42,21 +46,23 @@ export class Input {
     );
     const held = new Set<string>();
     [
-      "Space",
-      "Space",
+      "ShiftLeft",
+      "ShiftLeft",
       "KeyJ",
       "KeyK",
-      "KeyF",
-      "KeyR",
+      "Space",
       "KeyQ",
-      "KeyE",
-      "",
+      "Digit1",
+      "Digit2",
+      "KeyV",
       "Escape",
-      "",
-      "KeyL",
+      "KeyX",
+      "KeyF",
       "KeyB",
       "KeyN",
       "KeyT",
+      "KeyG",
+      "KeyH",
     ].forEach((k, i) => {
       if (p?.buttons[i]?.pressed) {
         held.add(k);
@@ -79,17 +85,22 @@ export class Input {
       focus: tap("KeyB"),
       mode: tap("KeyT"),
       reset: tap("KeyN"),
+      view: tap("KeyV"),
       pause: tap("Escape"),
       blur: tap("Blur"),
-      restart: tap("Enter") || tap("Space"),
-      swap: tap("KeyR"),
-      lock: tap("KeyL") || tap("M1"),
-      guard: down("KeyF"),
-      roll: tap("Space") || tap("ShiftLeft"),
+      restart: tap("Enter") || tap("ShiftLeft"),
+      swap: tap("KeyQ") || tap("KeyR"),
+      lock: tap("KeyF") || tap("KeyL") || tap("M1"),
+      guard: down("Space") || down("KeyE") || tap("Space") || tap("KeyE"),
+      roll: tap("ShiftRight") || tap("ShiftLeft"),
       light: tap("KeyJ") || tap("M0"),
       heavy: tap("KeyK") || tap("M2"),
-      fire: tap("KeyQ"),
-      ice: tap("KeyE"),
+      stats: tap("KeyH"),
+      dummy: tap("KeyG"),
+      sprint: down("KeyX"),
+      walk: down("KeyC"),
+      fire: tap("Digit1"),
+      ice: tap("Digit2"),
     };
     this.dx = this.dy = 0;
     this.edges.clear();

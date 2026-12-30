@@ -7,7 +7,7 @@ const tick = (g, data = {}, n = 1) => {
 test("arena bounds and pause", () => {
   const g = new Game();
   tick(g, { z: -1 }, 100);
-  assert.equal(g.z, -13);
+  assert.ok(Math.abs(g.z + 13) < 1e-8);
   const before = g.x;
   tick(g, { pause: true });
   tick(g, { x: 1 });
@@ -16,7 +16,8 @@ test("arena bounds and pause", () => {
 test("transformation and range", () => {
   const g = new Game();
   g.enemies[0].x = 0;
-  g.enemies[0].z = -5;
+  g.enemies[0].z = -4.5;
+  g.enemies[0].dummy = true;
   tick(g, { swap: true });
   tick(g, {}, 20);
   assert.equal(g.split, 1);
@@ -24,6 +25,7 @@ test("transformation and range", () => {
   tick(g, {}, 10);
   assert.equal(g.enemies[0].hp, 85);
   tick(g, {}, 20);
+  tick(g, {}, 55);
   tick(g, { swap: true, heavy: true });
   tick(g, {}, 24);
   assert.equal(g.enemies[0].hp, 41);
@@ -67,17 +69,24 @@ test("win using lock, pursuit and ice combos", () => {
     });
   assert.equal(g.alive.length, 0);
 });
-import { Input } from "./src/input.ts";
-test("standard pad deadzone, edge, switch and disconnect", () => {
+import { InputManager as Input } from "./src/InputManager.ts";
+test("standard pad deadzone, edge, switch and disconnect", (t) => {
+  t.after(() => {
+    delete globalThis.window;
+    delete navigator.getGamepads;
+  });
   globalThis.window = {};
-  const input = new Input({});
+  const input = new Input({ addEventListener() {} });
   let pads = [
     {
       axes: [0.1, -0.8, 0.4, 0],
       buttons: Array.from({ length: 12 }, (_, i) => ({ pressed: i === 5 })),
     },
   ];
-  Object.defineProperty(navigator, "getGamepads", { value: () => pads });
+  Object.defineProperty(navigator, "getGamepads", {
+    configurable: true,
+    value: () => pads,
+  });
   const state = input.read(0.01);
   assert.equal(state.x, 0);
   assert.equal(state.z, 0.8);
@@ -139,5 +148,200 @@ test("element presets change burn damage and freeze duration", () => {
     tick(g, {}, 10);
     assert.ok(Math.abs(e.freeze - (1.5 + 0.5 * (2 - focus))) < 0.05);
     assert.equal(e.slow, 2 - focus);
+  }
+});
+
+import B from "babylonjs";
+import { pose } from "./src/pose.ts";
+import { warrior } from "./src/warrior.ts";
+test("one-hand grip, split grips and aligned crescent through light and heavy arcs", () => {
+  const engine = new B.NullEngine();
+  try {
+    const scene = new B.Scene(engine),
+      hero = warrior(scene);
+    const blades = [0, 1].map(() => new B.TransformNode("blade", scene));
+    const rig = { hero, blades, embers: [[], []] };
+    const g = new Game(true);
+    const V = B.Vector3;
+    const tip = (m, y) =>
+      new V(0, m.scaling.y * y, 0)
+        .applyRotationQuaternion(m.rotationQuaternion)
+        .add(m.position);
+    for (const kind of ["light", "heavy"])
+      for (const split of [0, 0.5, 1])
+        for (let n = 0; n <= 60; n++) {
+          Object.assign(g, {
+            kind,
+            split,
+            attack: 1 - n / 60,
+            combo: 1 + Number(kind === "heavy"),
+          });
+          pose(rig, g, n / 60, 1 / 60);
+          assert.ok(
+            V.Distance(hero.joints[1].glove.position, blades[0].position) <
+              1e-5,
+          );
+          if (split === 0) {
+            assert.ok(
+              V.Distance(tip(blades[0], 1.65), tip(blades[1], 0.32)) < 1e-5,
+            );
+            assert.ok(
+              V.Distance(hero.joints[0].glove.position, blades[1].position) >
+                0.5,
+            );
+          }
+          if (split === 1)
+            assert.ok(
+              V.Distance(hero.joints[0].glove.position, blades[1].position) <
+                1e-5,
+            );
+          for (const j of hero.joints) {
+            assert.ok(V.Distance(tip(j.lower, 0.5), j.glove.position) < 1e-5);
+            assert.ok(V.Distance(tip(j.shin, 0.5), j.boot.position) < 1e-5);
+          }
+        }
+  } finally {
+    engine.dispose();
+  }
+});
+
+function dummyGame(dual = false) {
+  const g = new Game(true);
+  tick(g, { dummy: true });
+  g.dual = dual;
+  g.split = +dual;
+  g.alive[0].z = g.z + 1.7;
+  return g;
+}
+test("combo graph branches and finishers land on target", () => {
+  for (const [dual, path, technique, total] of [
+    [false, "LLLH", "vortex", 152],
+    [true, "LLH", "cross", 115],
+    [true, "HH", "leap", 120],
+  ]) {
+    const g = dummyGame(dual);
+    for (const key of path) {
+      tick(g, { [key === "L" ? "light" : "heavy"]: true });
+      for (let i = 0; i < 80 && g.attack; i++) tick(g);
+    }
+    assert.equal(g.technique, technique);
+    assert.equal(g.total, total);
+  }
+});
+test("hitstop retains switch, buffered dodge cancels at recovery", () => {
+  const g = dummyGame();
+  tick(g, { light: true });
+  for (let n = 0; n < 30 && !g.stop; n++) tick(g);
+  assert.ok(g.stop >= 0.04 && g.stop <= 0.08);
+  const value = g.attack;
+  tick(g, { swap: true });
+  assert.equal(g.attack, value);
+  tick(g, {}, 4);
+  assert.equal(g.technique, "switch");
+  assert.ok(g.dual);
+  tick(g, {}, 6);
+  tick(g, { roll: true });
+  tick(g, {}, 10);
+  assert.ok(g.roll > 0);
+});
+test("guard armor rejects light, breaks against heavy or switch", () => {
+  for (const action of ["heavy", "swap"]) {
+    const g = new Game(true);
+    g.wave = 2;
+    g.spawn();
+    const e = g.alive[0];
+    e.z = g.z + 2;
+    tick(g, { light: true });
+    tick(g, {}, 14);
+    assert.equal(e.hp, e.max);
+    assert.ok(e.armor);
+    tick(g, { [action]: true });
+    tick(g, {}, 24);
+    assert.ok(!e.armor && e.stagger > 0 && e.hp < e.max);
+  }
+});
+test("parry slows simulation and staggers, acceleration and braking are gradual", () => {
+  const g = new Game(true);
+  g.active = true;
+  const e = g.alive[0];
+  e.z = g.z + 2;
+  e.wind = 0.01;
+  tick(g, { guard: true });
+  assert.ok(g.slowTime > 0 && e.stagger > 0);
+  tick(g, {}, 6);
+  assert.ok(g.frame < 1 / 60);
+  const run = dummyGame();
+  tick(run, { z: 1, sprint: true });
+  assert.ok(run.player.vz > 0 && run.player.vz < 7);
+  tick(run, { z: 1, sprint: true }, 18);
+  assert.equal(run.player.state, "sprint");
+  tick(run);
+  assert.ok(run.player.vz > 0 && run.player.vz < 7);
+});
+test("combined hits behind, dual isolates one, vortex pushes away", () => {
+  for (const dual of [false, true]) {
+    const g = new Game();
+    g.dual = dual;
+    Object.assign(g.enemies[0], { x: 0, z: -6, dummy: true });
+    Object.assign(g.enemies[1], { x: 0, z: -10, dummy: true });
+    tick(g, { light: true });
+    tick(g, {}, 15);
+    assert.equal(g.enemies[1].hp, dual ? 85 : 65);
+  }
+  const g = new Game(true);
+  const e = g.alive[0];
+  e.z = -6;
+  g.path = "LLL";
+  g.chain = 0.8;
+  tick(g, { heavy: true });
+  tick(g, {}, 34);
+  assert.ok(e.z > -4.5);
+});
+import { clearance, CameraController } from "./src/CameraController.ts";
+test("camera shortens at arena column, leaves gateway clear and widens on sprint", () => {
+  const a = Math.PI / 8;
+  assert.ok(
+    clearance(
+      13 * Math.sin(a),
+      13 * Math.cos(a),
+      4 * Math.sin(a),
+      4 * Math.cos(a),
+    ) < 0.5,
+  );
+  assert.equal(clearance(0, 13, 0, 4), 1);
+  const cam = {
+    position: new B.Vector3(),
+    rotation: new B.Vector3(),
+    fov: 0.91,
+  };
+  const c = new CameraController(),
+    g = new Game(true);
+  tick(g, { sprint: true, z: 1 }, 12);
+  c.update(cam, g, 0.05);
+  assert.ok(cam.fov > 0.91);
+  tick(g, { heavy: true });
+  c.update(cam, g, 0.05);
+  assert.ok(cam.fov < 0.91);
+});
+test("combat bindings route keyboard and mouse to actions", (t) => {
+  globalThis.window = {};
+  t.after(() => {
+    delete globalThis.window;
+  });
+  const input = new Input({ addEventListener() {} });
+  for (const [code, action] of Object.entries({
+    M0: "light",
+    M2: "heavy",
+    KeyQ: "swap",
+    KeyF: "lock",
+    ShiftLeft: "roll",
+    Space: "guard",
+    KeyE: "guard",
+    KeyX: "sprint",
+    KeyG: "dummy",
+  })) {
+    input.press(code);
+    assert.equal(input.read(0.016)[action], true);
+    input.keys.clear();
   }
 });

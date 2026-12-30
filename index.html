@@ -226,8 +226,50 @@
       pointer-events: none;
       white-space: nowrap;
     }
+    #detail {
+      display: none;
+    }
+    .inspect main,
+    .inspect .enemy,
+    .inspect .hit {
+      display: none;
+    }
+    .inspect #detail {
+      display: block;
+      position: fixed;
+      bottom: 4%;
+      width: 100%;
+      text-align: center;
+      color: #ffe1a3;
+      text-shadow: 0 2px 5px #000;
+      letter-spacing: 2px;
+    }
+    #readout {
+      display: none;
+    }
+    .stats #readout {
+      display: block;
+    }
+    #keys,
+    article,
+    aside {
+      transition: opacity 0.4s;
+    }
+    .combat #keys,
+    .combat article {
+      opacity: 0;
+    }
+    .combat.stats #keys {
+      opacity: 1;
+    }
+    #mode {
+      white-space: nowrap;
+      text-shadow: 0 1px 5px black;
+      line-height: 1.9;
+    }
   </style>
   <canvas></canvas>
+  <div id="detail">A / D　Putar　 ·　 V　Kembali</div>
   <main>
     <header>
       <section>
@@ -265,7 +307,7 @@
               <path
                 d="M18 4Q21 13 12 18T17 35Q12 29 21 21Q20 27 24 28L24 35Q36 29 29 15L27 20Q26 10 18 4Z"
               /></svg></em
-          ><kbd>Q</kbd>
+          ><kbd>1</kbd>
         </div>
         <div>
           <em
@@ -273,7 +315,7 @@
               <path id="flake" d="M20 3V37M15 7L20 12L25 7M15 33L20 28L25 33" />
               <use href="#flake" transform="rotate(60 20 20)" />
               <use href="#flake" transform="rotate(-60 20 20)" /></svg></em
-          ><kbd>E</kbd>
+          ><kbd>2</kbd>
         </div>
         <div>
           <em
@@ -281,7 +323,7 @@
               <path
                 d="M7 5L28 26L26 28L8 12ZM33 5L21 17M17 21L7 33M33 33L28 28M23 31L31 23M9 23L17 31"
               /></svg></em
-          ><kbd>R</kbd>
+          ><kbd>Q</kbd>
         </div>
       </section>
     </footer>

@@ -1,8 +1,11 @@
+import { CameraController } from "./CameraController";
+import { effects } from "./effects";
+import { names } from "./WeaponController";
 import { pose } from "./pose";
 import * as B from "babylonjs";
 import { Game, angle } from "./game";
 import { art } from "./art";
-import { Input } from "./input";
+import { InputManager as Input } from "./InputManager";
 const canvas = document.querySelector("canvas")!,
   $ = (id: string) => document.getElementById(id)!;
 async function start() {
@@ -24,6 +27,9 @@ async function start() {
     { foes, motes, pulse, sparks } = sceneArt,
     g = new Game(true),
     input = new Input(canvas);
+  const camera = new CameraController(),
+    fx = effects(s, sceneArt);
+  const enemyMeshes = foes.map((f) => f.root.getChildMeshes());
   const labels = foes.map(() => {
     const el = document.createElement("div");
     el.className = "enemy";
@@ -47,19 +53,39 @@ async function start() {
   window.onresize = () => engine.resize();
   let time = 0,
     last = "";
+  let inspecting = false,
+    orbit = 0;
   engine.runRenderLoop(() => {
     const dt = Math.min(0.06, engine.getDeltaTime() / 1000);
-    g.step(input.read(dt), dt);
-    if (!g.paused && !g.over) time += dt;
-    const a = g.yaw,
-      r = 4.25 * Math.cos(g.pitch);
-    cam.position.set(
-      g.x - Math.sin(a) * r + 1.19 * Math.cos(a),
-      1.58 + 4.25 * Math.sin(g.pitch),
-      g.z - Math.cos(a) * r - 1.19 * Math.sin(a),
-    );
-    cam.rotation.set(g.pitch, a, 0);
-    pose(sceneArt, g, time);
+    const controls = input.read(dt);
+    if (controls.stats) document.body.classList.toggle("stats");
+    document.body.classList.toggle("combat", g.active && !g.paused);
+
+    if (controls.view && !g.over && !g.paused) {
+      inspecting = !inspecting;
+      orbit = g.face + Math.PI - 0.45;
+      document.body.classList.toggle("inspect", inspecting);
+    }
+    if (inspecting) {
+      if (controls.pause || controls.blur) {
+        inspecting = false;
+        document.body.classList.remove("inspect");
+      }
+      orbit += controls.x * dt * 1.8 + controls.yaw;
+    } else g.step(controls, dt);
+    const frame = inspecting ? dt : g.frame;
+    time += frame;
+    camera.update(cam, g, dt);
+    if (inspecting) {
+      cam.position.set(
+        g.x - 2.15 * Math.sin(orbit),
+        1.42,
+        g.z - 2.15 * Math.cos(orbit),
+      );
+      cam.rotation.set(0.15, orbit, 0);
+    }
+    pose(sceneArt, g, time, frame);
+    fx(g, frame);
     sparks.forEach((m, j) => {
       const e = g.enemies[Math.floor(j / 8)];
       const ice = j % 2;
@@ -116,11 +142,35 @@ async function start() {
       const e = g.enemies[j],
         el = labels[j];
       root.setEnabled(e.hp > 0);
-      root.position.set(e.x, e.flash > 0 ? 0.13 : 0, e.z);
+      root.position.set(e.x, 0, e.z);
+      const chasing =
+        g.active &&
+        !e.dummy &&
+        e.wind <= 0 &&
+        e.freeze <= 0 &&
+        e.stagger <= 0 &&
+        Math.hypot(e.x - g.x, e.z - g.z) > 1.85;
+      const approach = 1 - Math.exp(-frame * 17);
+      limbs[0].rotation.x +=
+        ((chasing ? 0.45 * Math.sin(10 * time) : 0) - limbs[0].rotation.x) *
+        approach;
+      limbs[2].rotation.x = -limbs[0].rotation.x;
+      enemyMeshes[j].forEach((m) => {
+        m.renderOverlay = e.wind > 0 || e.flash > 0;
+        m.overlayColor.set(1, e.flash > 0 ? 0.85 : 0.14, 0.04);
+        m.overlayAlpha =
+          e.flash > 0 ? 0.55 : 0.32 + 0.23 * Math.cos(20 * e.wind);
+      });
       root.rotation.y = angle(e, g);
-      body.rotation.x = e.flash > 0 ? -0.4 : e.wind > 0 ? -0.19 : 0;
+      body.rotation.x +=
+        ((e.stagger > 0 ? 0.31 : e.flash > 0 ? -0.4 : e.wind > 0 ? -0.19 : 0) -
+          body.rotation.x) *
+        approach;
       limbs[1].rotation.x = limbs[3].rotation.x =
-        e.wind > 0 ? -2.3 : e.cool > 1.1 ? -1.5 : -0.34;
+        limbs[1].rotation.x +
+        ((e.wind > 0 ? -2.3 : e.cool > 1.1 ? -1.5 : -0.34) -
+          limbs[1].rotation.x) *
+          approach;
       const v = V.Project(
         new V(e.x, e.boss ? 3.9 : 2.65, e.z),
         B.Matrix.Identity(),
@@ -133,17 +183,23 @@ async function start() {
       update(
         el,
         (g.locked && g.target === j ? "◇ " : "") +
-          (e.freeze > 0
-            ? "❄ BEKU"
-            : e.burn > 0
-              ? "🔥 BAKAR"
-              : e.slow > 0
-                ? "LAMBAT"
-                : e.wind > 0
-                  ? "⚠ SERANGAN"
-                  : e.boss
-                    ? "RAJA ABU"
-                    : "") +
+          (e.dummy
+            ? "DUMMY"
+            : e.stagger > 0
+              ? "GOYAH"
+              : e.armor
+                ? "PERISAI"
+                : e.freeze > 0
+                  ? "❄ BEKU"
+                  : e.burn > 0
+                    ? "🔥 BAKAR"
+                    : e.slow > 0
+                      ? "LAMBAT"
+                      : e.wind > 0
+                        ? "⚠ SERANGAN"
+                        : e.boss
+                          ? "RAJA ABU"
+                          : "") +
           " " +
           e.hp +
           '<i><u style="width:' +
@@ -154,7 +210,14 @@ async function start() {
     [g.hp, g.mana, g.energy].forEach((v, j) => (bars[j].style.width = v + "%"));
     update($("hp"), g.hp + " / 100");
     update($("area"), g.training ? "Arena Latihan" : "Reruntuhan Aruna");
-    update($("title"), g.training ? "RONDE " + g.wave : "JEJAK GERHANA");
+    update(
+      $("title"),
+      g.dummy
+        ? "TARGET DIAM"
+        : g.training
+          ? "RONDE " + g.wave
+          : "JEJAK GERHANA",
+    );
     update(
       $("score"),
       g.training
@@ -163,7 +226,11 @@ async function start() {
     );
     update(
       $("next"),
-      g.wait > 0 ? "Lawan berikutnya dalam " + Math.ceil(g.wait) + "…" : "",
+      g.slowTime > 0
+        ? "PARRY"
+        : g.wait > 0
+          ? "Lawan berikutnya dalam " + Math.ceil(g.wait) + "…"
+          : "",
     );
     update(
       $("build"),
@@ -183,18 +250,18 @@ async function start() {
 
     update(
       $("mode"),
-      (g.dual ? "BILAH KEMBAR" : "SABIT GANDA") +
-        (g.chain > 0 ? "  × " + g.combo : ""),
+      (g.dual ? "DUAL SWORDS" : "TWIN-BLADE") +
+        (g.chain > 0 ? "  × " + g.combo + " · " + names[g.technique] : ""),
     );
     $("skills")
       .querySelectorAll("kbd")
       .forEach((k, j) => {
-        update(k, (input.pad ? ["LT", "RT", "RB"] : ["Q", "E", "R"])[j]);
+        update(k, (input.pad ? ["LT", "RT", "RB"] : ["1", "2", "Q"])[j]);
         k.parentElement!.style.opacity = j < 2 && g.mana < 35 ? ".4" : "1";
       });
     const keys = input.pad
       ? "LS Gerak RS Kamera X Ringan Y Berat|A Hindar LB Tangkis R3 Kunci Start Jeda"
-      : "WASD Gerak Mouse Kamera J Ringan K Berat|Spasi Hindar F Tangkis L Kunci Esc Jeda";
+      : "WASD Gerak X Sprint J Ringan K Berat|Shift Hindar E Tangkis F Kunci G Target V Detail H Statistik";
     if (last !== keys) {
       last = keys;
       $("keys").innerHTML = keys
@@ -211,7 +278,12 @@ async function start() {
           ? "Jeda<b>ESC / START · LANJUTKAN</b>"
           : "",
     );
-    canvas.style.filter = g.hurt > 0 ? "sepia(1) saturate(3)" : "";
+    canvas.style.filter =
+      g.slowTime > 0.29
+        ? "brightness(1.8)"
+        : g.hurt > 0
+          ? "sepia(1) saturate(3)"
+          : "";
     s.render();
   });
 }
