@@ -1,4 +1,6 @@
 # Eclipse — Fire & Frost
+ 
+Versi 2.1 memakai tangan kanan untuk sabit gabungan. Tekan R untuk memisahkan pedang api di kanan dan es di kiri.
 
 Prototipe aksi pemain tunggal untuk browser desktop. Permainan dimulai di Arena Latihan. Tekan T untuk masuk ke Reruntuhan Aruna dan menghadapi dua penjaga serta Raja Abu.
 

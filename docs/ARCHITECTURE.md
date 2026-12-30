@@ -10,6 +10,6 @@
 
 Game(true) membuka latihan. Game() mempertahankan Aruna untuk regresi. spawn memakai ulang tiga slot dan memilih satu lawan. damage adalah satu jalur untuk serangan, parry, dan bakar, dengan batas HP tersisa. recent menyimpan jendela lima detik waktu simulasi. UI memanfaatkan 16 label angka dan 24 partikel status yang dapat dipakai ulang.
 
-pose.ts menghitung posisi dua ujung gagang relatif terhadap badan. Kedua bilah memakai sumbu bersama pada mode gabungan dan berinterpolasi menuju dua pose terpisah. Sarung tangan menjadi bagian dari gagang. Posisi siku mengikuti arah tekukan dan jarak bahu ke tangan. Segmen dapat memanjang pada pose ekstrem. Model belum memakai rig kerangka dengan batas sendi.
+pose.ts menghitung posisi dua ujung gagang relatif terhadap badan. Kedua bilah memakai sumbu bersama pada mode gabungan dan berinterpolasi menuju dua pose terpisah. Sejak 2.1 sarung tangan mengikuti target masing-masing. Gagang bawah mengikuti tangan kanan dan gagang atas bebas. Saat terpisah bilah es berpindah ke kiri. Posisi siku mengikuti arah tekukan dan jarak bahu ke tangan. Segmen dapat memanjang pada pose ekstrem. Model belum memakai rig kerangka dengan batas sendi.
 
 art.ts menyatukan bagian kaku per material saat induknya masih berada di titik nol. Jangan gabungkan sendi bergerak. Transform dekorasi tetap dibekukan. main.ts menyimpan nilai HTML terakhir untuk mengurangi pembuatan ulang elemen. Buffer satu aksi berjalan pada waktu simulasi, demikian pula status elemen dan jeda spawn.

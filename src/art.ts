@@ -19,7 +19,7 @@ export function art(s: B.Scene) {
   ) {
     const m =
       type === "ball"
-        ? M.CreateSphere("", { segments: 5 }, s)
+        ? M.CreateSphere("", { segments: 10 }, s)
         : type === "ring"
           ? M.CreateTorus(
               "",
@@ -33,7 +33,7 @@ export function art(s: B.Scene) {
                 {
                   height: 1,
                   diameterTop: type === "cone" ? 0 : 1,
-                  tessellation: 10,
+                  tessellation: 18,
                 },
                 s,
               );
@@ -42,11 +42,15 @@ export function art(s: B.Scene) {
     m.scaling.set(w, type === "ring" ? w : h, d);
     if (!mats.has(color)) {
       const a = new B.StandardMaterial(color, s);
-      a.specularColor = C("#19202b");
+      a.specularColor = C(color === "#d59a54" ? "#ae8144" : "#262837");
       if (color.startsWith("+")) {
         a.emissiveColor = C(color.slice(1));
         a.disableLighting = true;
       } else a.diffuseColor = C(color);
+      if (["#babac9", "#eee8df", "#d6d5dc", "#aaaaba"].includes(color)) {
+        a.emissiveColor = C("#62647a");
+        a.diffuseColor.scaleInPlace(0.65);
+      }
       mats.set(color, a);
     }
     m.material = mats.get(color)!;
@@ -106,10 +110,10 @@ export function art(s: B.Scene) {
   s.fogColor = C("#a0787d");
   const sun = new B.DirectionalLight("sun", new V(-0.7, -0.6, -0.45), s);
   sun.diffuse = C("#ffb47d");
-  sun.intensity = 1.65;
+  sun.intensity = 1.36;
   const amb = new B.HemisphericLight("ambient", new V(0, 1, 0), s);
   amb.diffuse = C("#c5d9ff");
-  amb.intensity = 1.05;
+  amb.intensity = 0.83;
   shape(null, "#282236", 0, -1, 0, 130, 1.6, 130, "cyl");
   shape(null, steel, 0, -0.37, 0, 38, 0.6, 38, "cyl");
   for (let x = -7; x <= 7; x++)
@@ -233,20 +237,21 @@ export function art(s: B.Scene) {
     shadow.material!.alpha = 0.63;
     const limbs = [];
     const arms: B.Mesh[][] = [];
+    const gloves: B.TransformNode[] = [];
     for (const k of [-1, 1]) {
       const leg = node(body);
       leg.position.set(0.155 * k, 0.88, 0);
       limbs.push(leg);
-      shape(leg, dark, 0, -0.22, 0, 0.273, 0.56, 0.29, "cyl");
-      shape(leg, steel, 0, -0.59, 0, 0.245, 0.42, 0.26, "cyl");
+      shape(leg, dark, 0, -0.22, 0, 0.265, 0.62, 0.29, "ball");
+      shape(leg, steel, 0, -0.59, 0, 0.21, 0.42, 0.23, "cyl");
       shape(leg, gold, 0, -0.42, 0, 0.26, 0.045, 0.28, "cyl");
-      shape(leg, dark, 0, -0.78, 0.05, 0.26, 0.19, 0.42);
+      shape(leg, dark, 0, -0.78, 0.05, 0.23, 0.22, 0.41, "ball");
       const arm = node(body);
       arm.position.set(k * 0.37, 1.48, 0);
       limbs.push(arm);
       if (enemy) shape(arm, dark, 0, -0.28, 0, 0.217, 0.68, 0.24, "cyl");
-      shape(arm, steel, 0, -0.01, 0, 0.4, 0.35, 0.5, "ball");
-      shape(arm, gold, 0, -0.09, 0, 0.4, 0.042, 0.46, "cyl");
+      shape(arm, steel, 0, -0.01, 0, 0.335, 0.295, 0.41, "ball");
+      shape(arm, gold, 0, -0.09, 0, 0.335, 0.022, 0.39, "cyl");
       if (enemy) {
         shape(arm, steel, 0, -0.46, 0, 0.25, 0.27, 0.26, "cyl");
         shape(arm, gold, 0, -0.58, 0, 0.26, 0.06, 0.27, "cyl");
@@ -256,7 +261,7 @@ export function art(s: B.Scene) {
         enemy ? fire : k < 0 ? ice : fire,
         k * 0.083,
         1.79,
-        0.205,
+        0.169,
         0.105,
         0.032,
         0.036,
@@ -265,9 +270,9 @@ export function art(s: B.Scene) {
         shape(body, gold, k * 0.21, 2, 0, 0.2, 0.56, 0.21, "cone").rotation.z =
           -k * 0.42;
     }
-    shape(body, dark, 0, 1.19, 0, 0.64, 0.92, 0.45, "cyl");
-    shape(body, steel, 0, 1.38, 0, 0.82, 0.51, 0.55, "ball");
-    shape(body, gold, 0, 1.02, 0, 0.69, 0.08, 0.5, "cyl");
+    shape(body, dark, 0, 1.19, 0, 0.532, 0.78, 0.38, "cyl");
+    shape(body, steel, 0, 1.38, 0, 0.755, 0.59, 0.49, "ball");
+    shape(body, gold, 0, 1.02, 0, 0.61, 0.044, 0.415, "cyl");
     shape(
       body,
       enemy ? fire : gold,
@@ -278,47 +283,158 @@ export function art(s: B.Scene) {
       0.16,
       0.04,
     ).rotation.z = 0.785;
-    shape(body, enemy ? dark : "#efb396", 0, 1.8, 0, 0.44, 0.5, 0.44, "ball");
+    shape(body, enemy ? dark : "#efb396", 0, 1.8, 0, 0.33, 0.419, 0.36, "ball");
     if (!enemy) {
-      shape(body, red, 0, 1.62, 0, 0.66, 0.23, 0.6, "cyl");
-      for (let j = 0; j < 2; j++) {
-        const scarf = shape(
-          body,
-          red,
-          -0.24 - j * 0.12,
-          1.16,
-          -0.37 - j * 0.06,
-          0.19,
-          1.12 + j * 0.25,
-          0.06,
-        );
-        scarf.rotation.z = -0.29 - j * 0.19;
-        scarf.rotation.x = 0.24;
-      }
-      shape(body, "#f1ecff", 0, 1.94, -0.04, 0.53, 0.4, 0.53, "ball");
-      for (let j = 0; j < 20; j++)
+      // Layered cuirass, plated belt and folded scarf.
+      for (let j = 0; j < 4; j++) {
         shape(
           body,
-          j % 2 ? "#cbcbe1" : "#fffaff",
-          Math.sin(j) * 0.2,
-          1.92 + rand() * 0.15,
-          -0.13 + rand() * 0.17,
-          0.19,
-          0.52,
-          0.18,
-          "cone",
-        ).rotation.set(-1.9 + rand() * 1.6, 0, 0.54);
+          steel,
+          0,
+          1.08 + j * 0.079,
+          0,
+          0.59 + j * 0.043,
+          0.14,
+          0.43 + j * 0.026,
+          "cyl",
+        );
+        shape(
+          body,
+          gold,
+          0,
+          1.028 + j * 0.079,
+          0,
+          0.598 + j * 0.043,
+          0.012,
+          0.44 + j * 0.026,
+          "cyl",
+        );
+      }
+      for (const k of [-1, 1]) {
+        shape(
+          body,
+          "#512f2a",
+          k * 0.13,
+          1.361,
+          -0.247,
+          0.071,
+          0.49,
+          0.035,
+        ).rotation.z = -k * 0.65;
+        shape(
+          body,
+          gold,
+          k * 0.226,
+          1.47,
+          -0.231,
+          0.094,
+          0.078,
+          0.05,
+        ).rotation.z = -k * 0.65;
+        shape(
+          body,
+          steel,
+          k * 0.257,
+          0.84,
+          0,
+          0.17,
+          0.38,
+          0.41,
+          "ball",
+        ).rotation.z = k * 0.18;
+      }
+      shape(body, gold, 0, 1.29, -0.28, 0.136, 0.136, 0.036).rotation.z =
+        Math.PI / 4;
+      shape(body, fire, 0, 1.29, -0.303, 0.064, 0.064, 0.027).rotation.z =
+        Math.PI / 4;
+      for (let i = 0; i < 3; i++)
+        shape(
+          body,
+          i === 1 ? red : "#721629",
+          0,
+          1.565 + i * 0.041,
+          0,
+          0.57 - i * 0.035,
+          0.142,
+          0.495 - i * 0.026,
+          "ball",
+        ).rotation.z = 0.12 * (i - 1);
+      for (let j = 0; j < 2; j++) {
+        const path = Array.from({ length: 19 }, (_, i) => {
+          const t = i / 18;
+          return new V(
+            -0.16 - (0.37 + j * 0.21) * t + 0.042 * Math.sin(t * 7),
+            1.59 - (1.08 - j * 0.32) * t,
+            -0.211 - 0.32 * t - 0.08 * Math.sin(5 * t),
+          );
+        });
+        const cloth = M.CreateRibbon(
+          "scarf",
+          {
+            pathArray: [-1, 0, 1].map((k) =>
+              path.map((v, i) =>
+                v.add(
+                  new V(
+                    k * (0.102 - 0.003 * i),
+                    k * 0.033,
+                    k === 0 ? -0.032 : 0,
+                  ),
+                ),
+              ),
+            ),
+            sideOrientation: B.Mesh.DOUBLESIDE,
+          },
+          s,
+        );
+        cloth.parent = body;
+        cloth.material = mats.get(j ? "#721629" : red)!;
+      }
+      shape(body, "#aaaaba", 0, 1.904, -0.032, 0.383, 0.306, 0.425, "ball");
+      for (let i = 0; i < 38; i++) {
+        const a = i * 2.4,
+          x = 0.165 * Math.sin(a),
+          z = 0.17 * Math.cos(a);
+        const lock = shape(
+          body,
+          ["#babac9", "#eee8df", "#d6d5dc"][i % 3],
+          x,
+          1.89 + 0.055 * Math.cos(i * 7),
+          z - 0.045,
+          0.097,
+          0.325 + 0.045 * Math.sin(i),
+          0.114,
+          "ball",
+        );
+        lock.rotation.set(0.42 + z * 2, 0, -0.38 + x * 2);
+      }
     }
     batch(body);
     if (!enemy)
       for (let j = 0; j < 2; j++) {
+        const glove = node(body);
+        gloves.push(glove);
+        shape(glove, "#362325", 0, 0, 0, 0.159, 0.178, 0.18, "ball");
+        for (let i = 0; i < 4; i++)
+          shape(
+            glove,
+            dark,
+            0,
+            -0.057 + i * 0.038,
+            0.046,
+            0.164,
+            0.048,
+            0.118,
+            "ball",
+          );
+        shape(glove, gold, 0, -0.092, 0, 0.162, 0.024, 0.17, "cyl");
+        batch(glove);
         arms.push([
-          shape(body, dark, 0, 0, 0, 0.21, 1, 0.21, "cyl"),
-          shape(body, steel, 0, 0, 0, 0.23, 1, 0.23, "cyl"),
-          shape(body, gold, 0, 0, 0, 0.24, 0.24, 0.24, "ball"),
+          shape(body, dark, 0, 0, 0, 0.159, 1, 0.159, "cyl"),
+          shape(body, steel, 0, 0, 0, 0.167, 1, 0.167, "cyl"),
+          shape(body, dark, 0, 0, 0, 0.177, 0.177, 0.177, "ball"),
         ]);
       }
-    return { root, body, limbs, arms };
+    return { root, body, limbs, arms, gloves };
   }
   const hero = actor(),
     foes = [actor(true), actor(true), actor(true)];
@@ -330,29 +446,62 @@ export function art(s: B.Scene) {
     for (const y of [-0.27, 0.24, 0.32])
       shape(n, gold, 0, y, 0, 0.16, 0.085, 0.16, "cyl");
     shape(n, c, 0, 0.27, -0.065, 0.1, 0.1, 0.06).rotation.z = 0.785;
-    for (let j = 0; j < 24; j++) {
-      const t = (j + 0.5) / 24,
-        a = t * Math.PI;
-      for (const [off, w, col] of [
-        [0, 0.105, gold],
-        [0.06, 0.09, c],
-        [0.115, 0.024, k > 0 ? light : "+#daffff"],
-      ] as const) {
-        const m = shape(
-          n,
-          col,
-          k * (0.31 + off) * Math.sin(a),
+    for (let i = 0; i < 10; i++)
+      shape(
+        n,
+        "#663734",
+        0,
+        -0.21 + i * 0.044,
+        0,
+        0.093,
+        0.016,
+        0.093,
+        "cyl",
+      ).rotation.z = 0.22;
+    for (const sign of [-1, 1])
+      shape(
+        n,
+        gold,
+        0.087 * sign,
+        0.34,
+        0,
+        0.062,
+        0.28,
+        0.076,
+        "cone",
+      ).rotation.z = -sign * 0.74;
+    // Tapered ribbons meet at the two sockets without stepped edges.
+    const rim = k > 0 ? light : "+#daffff";
+    shape(n, rim, 0, -0.27, -0.084, 0.054, 0.054, 0.014).rotation.z = 0.785;
+    const curve = (width: number, z: number) =>
+      Array.from({ length: 49 }, (_, i) => {
+        const t = i / 48,
+          bow = Math.sin(Math.PI * t);
+        return new V(
+          k * (0.312 * bow + width * Math.pow(bow, 0.65)),
           0.32 + t * 1.33,
-          0,
-          w * Math.sin(a) + 0.012,
-          0.09,
-          0.059 + off * 0.12,
+          z * bow,
         );
-        m.rotation.z = -k * Math.atan(0.75 * Math.cos(a));
-      }
-    }
-    shape(n, dark, 0, 0, 0, 0.255, 0.245, 0.28, "ball");
-    shape(n, gold, 0, -0.115, 0, 0.22, 0.04, 0.22, "cyl");
+      });
+    const sections = [
+      curve(-0.102, 0),
+      curve(-0.067, -0.036),
+      curve(0.012, -0.052),
+      curve(0.082, -0.018),
+      curve(0.103, 0),
+    ];
+    [gold, steel, c, rim].forEach((color, i) => {
+      const band = M.CreateRibbon(
+        "edge",
+        {
+          pathArray: [sections[i], sections[i + 1]],
+          sideOrientation: B.Mesh.DOUBLESIDE,
+        },
+        s,
+      );
+      band.parent = n;
+      band.material = mats.get(color)!;
+    });
     batch(n);
     const torch = new B.PointLight("", new V(0, 1, 0), s);
     torch.parent = n;

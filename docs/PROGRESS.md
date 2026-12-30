@@ -13,3 +13,7 @@ Mode awal latihan memakai ulang arena Aruna. Tekan T untuk kembali ke tantangan 
 ## Batas dan langkah berikutnya
 
 Belum ada pengujian WebGPU fisik, gamepad fisik, atau sesi penuh manual. Durasi timer mengikuti waktu simulasi yang melambat pada perangkat sangat lambat. Kamera bisa menembus dekorasi, tangan dapat menutupi bilah, dan segmen siku dapat meregang. Pose prosedural tanpa animasi jari. Raja memakai logika dasar penjaga. Belum ada save, toko, inventaris, drop, pilihan jurus, skill tree permanen, audio atau peta tambahan. Lanjutkan dari ROADMAP.md.
+
+## 2.1
+
+Genggaman gabungan memakai tangan kanan saja. Tangan kiri memegang es setelah transformasi. Pemeriksaan geometri dua tangan di atas hanya berlaku untuk Phase 2 awal. Build dan sembilan tes Node lulus. Gambar preview.jpg menunjukkan pose baru. Gaya masih low-poly dengan siku prosedural dan tangan tanpa sendi jari. Periksa jarak bebas bilah terhadap badan saat menambah animasi baru.

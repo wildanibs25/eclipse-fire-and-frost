@@ -12,3 +12,7 @@
 - Tambahkan bakar, beku, lambat, angka dampak dan indikator status.
 - Gabungkan bagian kaku model, kurangi partikel latar dan gunakan kembali elemen HUD.
 - Tambahkan uji ronde, perbandingan fokus dan antrean input.
+
+## 2.1 — Genggaman satu tangan
+
+Tangan kiri bebas saat bilah menyatu. Gagang atas tidak membawa sarung tangan. Profil bilah memakai permukaan lengkung yang meruncing, dengan lapisan baja, emas dan sisi elemental. Perbarui proporsi tubuh, rambut perak, sarung tangan, pelat punggung dan kain bahu.
