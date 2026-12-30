@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="id">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><link rel="icon" href="data:," /><title>Eclipse — Fire & Frost</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #131425;
+      color: #fff3d9;
+      overflow: hidden;
+      font: 15px Georgia;
+      text-shadow: 0 2px 4px #000;
+    }
+    canvas,
+    main {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+    }
+    main {
+      pointer-events: none;
+      background: linear-gradient(
+        #080a17b5,
+        transparent 23%,
+        transparent 70%,
+        #050717cc
+      );
+    }
+    header,
+    footer {
+      position: absolute;
+      left: 4%;
+      right: 4%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header {
+      top: 5%;
+    }
+    footer {
+      bottom: 6%;
+    }
+    section {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    em {
+      display: grid;
+      place-items: center;
+      background: #111522dc;
+      border: 1px solid #dbb677;
+      transform: rotate(45deg);
+      width: 48px;
+      height: 48px;
+      box-shadow:
+        0 0 0 3px #100f1855,
+        inset 0 0 0 4px #10111a,
+        inset 0 0 0 5px #946e49;
+    }
+    svg {
+      transform: rotate(-45deg);
+      width: 90%;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      filter: drop-shadow(0 0 5px currentColor);
+    }
+    b {
+      font: 600 11px Arial;
+      letter-spacing: 3px;
+      color: #ffda95;
+    }
+    i {
+      display: block;
+      transform: skew(-22deg);
+      margin-top: 5px;
+      height: 10px;
+      width: 21vw;
+      background: #121422;
+      border: 1px solid #bd9965;
+    }
+    u {
+      display: block;
+      height: 100%;
+      background: linear-gradient(#ff896c, #cf2921);
+    }
+    i + i {
+      width: 17vw;
+      height: 7px;
+    }
+    i + i u {
+      background: #5ccaff;
+    }
+    i + i + i {
+      width: 14vw;
+    }
+    i + i + i u {
+      background: #6ad4a0;
+    }
+    aside {
+      text-align: right;
+      line-height: 1.8;
+      border-right: 2px solid #f7c586;
+      padding-right: 14px;
+    }
+    article {
+      position: absolute;
+      top: 5%;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      font-size: 14px;
+    }
+    hr {
+      border: none;
+      background: linear-gradient(90deg, transparent, #fad68d, transparent);
+      height: 1px;
+      width: 24vw;
+      margin: 12px auto;
+    }
+    small {
+      font: 12px Arial;
+      color: #eee6dc;
+    }
+    kbd {
+      font: bold 11px Arial;
+      display: inline-block;
+      background: #14121abf;
+      border: 1px solid #d4be98;
+      padding: 4px 7px;
+      border-radius: 4px;
+      margin: 5px 4px 5px 0;
+    }
+    #skills {
+      gap: 32px;
+      text-align: center;
+    }
+    #skills kbd {
+      position: relative;
+      top: 2px;
+    }
+    #mode {
+      position: absolute;
+      bottom: 4%;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    .enemy {
+      position: absolute;
+      transform: translateX(-50%);
+      text-align: center;
+      font: 12px Arial;
+    }
+    .enemy i {
+      width: 78px;
+      height: 5px;
+    }
+    #msg {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      text-align: center;
+      background: #090a16aa;
+      font-size: 36px;
+      line-height: 2;
+    }
+    #msg:empty {
+      display: none;
+    }
+    @media (max-width: 850px) {
+      main {
+        width: 142.86%;
+        height: 142.86%;
+        transform: scale(0.7);
+        transform-origin: 0 0;
+      }
+      #mode {
+        bottom: 1%;
+      }
+    }
+  </style>
+  <canvas></canvas>
+  <main>
+    <header>
+      <section>
+        <em
+          ><svg viewBox="0 0 40 40">
+            <path stroke="#ff7739" d="M22 3Q-8 25 21 36Q6 22 22 3Z" />
+            <path stroke="#72dfff" d="M18 37Q48 15 19 4Q34 18 18 37Z" />
+            <path d="M20 14l3 6-3 6-3-6Z" /></svg
+        ></em>
+        <div>
+          <b>E C L I P S E</b>　<small id="hp"></small><i><u></u></i
+          ><i><u></u></i><i><u></u></i>
+        </div>
+      </section>
+      <aside>
+        <b>JEJAK GERHANA</b><br />Kalahkan penjaga　<span id="score"></span> / 3
+      </aside>
+    </header>
+    <article>
+      Reruntuhan Aruna
+      <hr />
+      ◇
+    </article>
+    <footer>
+      <small id="keys"></small>
+      <section id="skills">
+        <div>
+          <em
+            ><svg viewBox="0 0 40 40" style="color: #ff833a">
+              <path
+                d="M18 4Q21 13 12 18T17 35Q12 29 21 21Q20 27 24 28L24 35Q36 29 29 15L27 20Q26 10 18 4Z"
+              /></svg></em
+          ><kbd>Q</kbd>
+        </div>
+        <div>
+          <em
+            ><svg viewBox="0 0 40 40" style="color: #79deff">
+              <path id="flake" d="M20 3V37M15 7L20 12L25 7M15 33L20 28L25 33" />
+              <use href="#flake" transform="rotate(60 20 20)" />
+              <use href="#flake" transform="rotate(-60 20 20)" /></svg></em
+          ><kbd>E</kbd>
+        </div>
+        <div>
+          <em
+            ><svg viewBox="0 0 40 40">
+              <path
+                d="M7 5L28 26L26 28L8 12ZM33 5L21 17M17 21L7 33M33 33L28 28M23 31L31 23M9 23L17 31"
+              /></svg></em
+          ><kbd>R</kbd>
+        </div>
+      </section>
+    </footer>
+    <b id="mode"></b>
+    <div id="msg">ECLIPSE<b>MEMUAT ARUNA</b></div>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</html>
